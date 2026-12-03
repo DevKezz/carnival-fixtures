@@ -16,7 +16,7 @@ reads the same public Basketball Connect (Squadi) endpoints as the club site.
 ## What it shows
 
 - **Home page**: every Southern Tigers team grouped by age group, with next game and record. Filter by venue, age group, "My teams" star list, or search.
-- **Team page**: that team's upcoming games, its pool ladder and its results.
+- **Team page**: that team's upcoming games, then where and when its division's finals are played, its pool ladder and its results.
 - **Box score**: tap a played or live game. Quarter scores, score snake, player
   stats (names shown, as published on Basketball Connect). Live games refresh
   about every 30 seconds.
@@ -40,8 +40,10 @@ would. Check the Teams tab against the club's entry list when the draw is final.
 
 - Basketball Connect's endpoints are public but undocumented; Basketball Connect
   can change them without notice.
-- Finals: until a finals game has its teams decided it shows placeholders
-  ("1 v 4"), so a Tigers finals game appears once the team is assigned.
+- Finals: each team page lists its division's finals (time, venue, court). Until
+  pool play ends the teams show as "1st in pool" etc.; once a Tigers side has
+  qualified it shows by name. A division with no finals published says so
+  (U16 Girls B/2 had none on 3 Dec).
 - Not verified against a game in progress: the live path is tested with mocked
   data. Check it on the first morning (Thu 10 Dec).
 - Games move: times and courts are re-read every 10 minutes (20 seconds for live).

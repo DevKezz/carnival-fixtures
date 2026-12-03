@@ -127,6 +127,42 @@ export function rowsFrom(rounds, ctx) {
   return out;
 }
 
+/** "1" -> "1st", "2" -> "2nd". Names like "WCrossover 1" pass through. */
+const placeholder = (n) => {
+  if (!/^\d+$/.test(String(n || ''))) return n || 'TBC';
+  const v = Number(n), t = v % 100 >= 11 && v % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[v % 10] || 'th');
+  return `${v}${t} in pool`;
+};
+
+/**
+ * Finals games in every division that has a Southern Tigers team, so a team
+ * page can say where and when its division's finals are played. Until pool
+ * play ends the finals teams are placeholders ("1st in pool"); a Tigers side
+ * that has qualified shows by name and is flagged.
+ */
+export function finalsFrom(rounds, ctx) {
+  const mine = new Set();
+  for (const r of rounds || []) for (const m of r.matches || [])
+    if ([m.team1?.name, m.team2?.name].some((t) => t && isOurTeam(t, ctx.clubMatch))) mine.add(r.division?.name);
+  const out = [];
+  for (const r of rounds || []) {
+    if (!mine.has(r.division?.name)) continue;
+    for (const m of r.matches || []) {
+      if (!(m.isFinals || /final/i.test(r.name || '')) || !m.startTime) continue;
+      const home = m.team1?.name || null, away = m.team2?.name || null;
+      out.push({
+        id: m.id, division: r.division?.name || null, start: scheduledStart(m),
+        venue: m.venueCourt?.venue?.name || null,
+        court: m.venueCourt?.courtNumber == null ? null : String(m.venueCourt.courtNumber),
+        stage: /^GF/i.test(m.finalsAlias || '') ? 'Grand Final' : 'Finals',
+        home: placeholder(home), away: placeholder(away),
+        ours: [home, away].filter((t) => t && isOurTeam(t, ctx.clubMatch)),
+      });
+    }
+  }
+  return out;
+}
+
 /**
  * One competition's Southern Tigers matches.
  *
@@ -137,13 +173,14 @@ export function rowsFrom(rounds, ctx) {
 export async function readCompetition({ label, key }, clubMatch, deadline, ci) {
   const ctx = { comp: label, ci, clubMatch };
   try {
-    return { label, ok: true, partial: false, rows: rowsFrom(await fetchAllMatches(key), ctx) };
+    const all = await fetchAllMatches(key);
+    return { label, ok: true, partial: false, rows: rowsFrom(all, ctx), finals: finalsFrom(all, ctx) };
   } catch (bulkErr) {
     let divisions;
     try { divisions = (await fetchDivisions(key)).filter((d) => d && d.id); }
     catch (e) { return { label, ok: false, rows: [], error: String(e.message || e) }; }
 
-    const rows = [];
+    const rows = [], finals = [];
     let read = 0;
     for (let i = 0; i < divisions.length && Date.now() < deadline; i += 6) {
       const batch = divisions.slice(i, i + 6);
@@ -152,10 +189,11 @@ export async function readCompetition({ label, key }, clubMatch, deadline, ci) {
         if (g.status !== 'fulfilled') return;
         read++;
         rows.push(...rowsFrom(g.value, { ...ctx, division: batch[j] }));
+        finals.push(...finalsFrom(g.value, ctx));
       });
     }
     return {
-      label, ok: read > 0, partial: read < divisions.length, rows,
+      label, ok: read > 0, partial: read < divisions.length, rows, finals,
       error: read ? null : String(bulkErr.message || bulkErr),
     };
   }

@@ -45,6 +45,7 @@ export default async () => {
     competitions: results.map(({ label, ok, partial, error, rows }) =>
       ({ label, ok, partial: !!partial, error: error || null, matches: rows.length })),
     matches,
+    finals: results.flatMap((r) => r.finals || []).sort((a, b) => String(a.start).localeCompare(String(b.start))),
   };
 
   // Nothing readable at all: say so, and do not let the CDN keep the failure.

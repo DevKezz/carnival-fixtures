@@ -418,9 +418,31 @@
           ${starBtn(t.name)}</div>
       </section>
       <h2 class="day">Upcoming</h2>${up.length ? up.map((m) => dated(m, t.name)).join('') : '<div class="note">No upcoming games listed yet.</div>'}
+      ${finalsBlock(t)}
       ${ladderBlock(t)}
       <h2 class="day">Results</h2>${past.length ? past.map((m) => dated(m, t.name)).join('') : '<div class="note">No results yet.</div>'}`;
   }
+  /* ---- finals ----
+     Where and when this division's finals are played. Until pool play ends the
+     teams are placeholders ("1st in pool"); a Tigers side that has qualified
+     shows by name. Nothing here is fetched separately: it rides on the fixtures. */
+  function finalsBlock(t) {
+    const list = (S.data.finals || []).filter((f) => f.division === t.division);
+    if (!list.length) return '<h2 class="day">Finals</h2><div class="note">No finals listed for this division yet.</div>';
+    return '<h2 class="day">Finals <small>teams are set after pool play</small></h2>' + list.map((f) => {
+      const d = new Date(f.start), tp = timeParts(d), me = f.ours && f.ours.length;
+      const where = f.venue
+        ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.venue)}" target="_blank" rel="noopener">${esc(f.venue)}</a>${f.court ? ' · Court ' + esc(f.court) : ''}`
+        : 'Venue TBC';
+      return `<article class="game${me ? ' home' : ''}">
+        <div class="when">${esc(tp.hm)}<small>${esc(tp.ap)}</small></div>
+        <div class="teams"><div class="t"><span>${esc(f.home)}</span></div><div class="t"><span>${esc(f.away)}</span></div></div>
+        <span class="pill${f.stage === 'Grand Final' ? ' home' : ''}">${esc(f.stage.toUpperCase())}</span>
+        <div class="meta"><strong style="color:var(--ink)">${esc(fShort.format(d))}</strong> · ${where}</div>
+      </article>`;
+    }).join('');
+  }
+
   /* ---- ladders ----
      Fetched for the team's own division when its page is opened, and kept for
      five minutes. Not fetched for every team up front: a ladder is about 50 KB
@@ -733,7 +755,10 @@
     const fl = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' });
     matches.forEach((m) => { m.round = fl.format(new Date(m.start)).replace(',', ''); });
     matches.sort((x, y) => x.start.localeCompare(y.start));
-    accept({ club: 'Southern Tigers', generated_at: new Date().toISOString(), competitions: [], matches });
+    const finals = [...new Set(matches.map((m) => m.division))].filter((d) => d !== 'U23W A/1').map((d, i) => ({
+      id: 9000 + i, division: d, start: new Date(day0.getTime() + (i % 2 ? 3 : 2) * 864e5 + ((i * 60) % 420 + 150) * 60e3).toISOString(),
+      venue: venues[1], court: String(1 + (i % 6)), stage: 'Grand Final', home: '1st in pool', away: '2nd in pool', ours: [] }));
+    accept({ club: 'Southern Tigers', generated_at: new Date().toISOString(), competitions: [], matches, finals });
   }
 
   function demoLadder(t) {
