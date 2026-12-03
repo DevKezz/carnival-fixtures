@@ -53,24 +53,6 @@
   .chip[aria-pressed="true"] { background: var(--black); color: var(--gold); border-color: var(--black); }
   :focus-visible { outline: 3px solid var(--gold-deep); outline-offset: 2px; }
 
-  /* ---- round picker ---- */
-  .round { background: var(--black); color: #fff; border-radius: 10px; margin-top: 14px; padding: 14px 8px 12px; }
-  .round .bar { display: flex; align-items: center; gap: 8px; }
-  .round .step { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #3a3a3e; background: none; color: #fff; font-size: 22px; line-height: 1; }
-  .round .step:disabled { opacity: .25; cursor: default; }
-  .round .title { flex: 1; text-align: center; min-width: 0; }
-  .round .title b { display: block; font-family: var(--display); font-size: 30px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; line-height: 1; }
-  .round .title span { display: block; color: #c9c5bb; font-size: 13px; margin-top: 5px; }
-  .round .title .now { color: var(--gold); font-weight: 600; }
-  .strip { display: flex; gap: 8px; overflow-x: auto; padding: 14px 6px 4px; scrollbar-width: none; }
-  .strip::-webkit-scrollbar { display: none; }
-  .rchip { flex: none; position: relative; width: 42px; height: 42px; border-radius: 50%; border: 2px solid #3a3a3e; background: none; color: #c9c5bb; font-family: var(--display); font-size: 19px; font-weight: 700; }
-  .rchip.done { color: #8d897f; }
-  .rchip.cur { border-color: var(--gold); color: var(--gold); }
-  .rchip.cur::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--gold); }
-  .rchip[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--black); }
-  .round .jump { all: unset; cursor: pointer; display: block; margin: 12px auto 0; color: var(--gold); font-weight: 600; font-size: 14px; }
-
   /* ---- lists ---- */
   main { padding: 6px 0 40px; min-height: 50vh; }
   h2.day { font-family: var(--display); font-size: 21px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; margin: 22px 0 8px; display: flex; align-items: baseline; gap: 8px; }
@@ -180,10 +162,6 @@
         <p>Woodville St Clair Christmas Carnival · 10–13 Dec</p>
       </div>
     </div>
-    <nav class="tabs" role="tablist" aria-label="Sections">
-      <button role="tab" data-tab="fixtures">Days</button>
-      <button role="tab" data-tab="teams">Teams</button>
-    </nav>
   </div>
 </header>
 
@@ -217,7 +195,7 @@
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /* ---- state ---- */
-  const S = { data: null, tab: 'fixtures', round: null, team: null, match: null, comp: '', age: '', mine: false, q: '', limit: 200, demo: false };
+  const S = { data: null, tab: 'teams', team: null, match: null, comp: '', age: '', mine: false, q: '', limit: 200, demo: false };
 
   const store = {
     get() { try { return new Set(JSON.parse(localStorage.getItem('wc-my-teams') || '[]')); } catch { return new Set(); } },
@@ -384,60 +362,6 @@
     return html;
   }
 
-  /* ---- days ----
-     A carnival has no rounds: the server labels every game with its day in
-     Adelaide time ("Thu 10 Dec") and the picker steps through those days. The
-     data keeps calling it "round", so the names below stay as they were. */
-  function roundList(list) {
-    const by = new Map();
-    for (const m of list) {
-      const k = m.round || 'Other games';
-      if (!by.has(k)) by.set(k, []);
-      by.get(k).push(m);
-    }
-    return [...by].map(([name, ms]) => {
-      const ts = ms.map((m) => m.t).sort((a, b) => a - b);
-      return { name, ms, mid: ts[Math.floor(ts.length / 2)] };
-    }).sort((a, b) => a.mid - b.mid);
-  }
-  /* The current round is the first one still being played. A game moved weeks
-     past the rest of its round does not hold the whole club back in it. */
-  const currentRound = (rounds) =>
-    rounds.find((r) => r.ms.some((m) => !isOver(m) && m.t <= r.mid + 4 * 864e5)) || rounds[rounds.length - 1] || null;
-  const chipLabel = (name) => (/(\d+)/.exec(name) || [, name])[1];
-
-  function renderRounds() {
-    const rounds = roundList(S.data.matches.filter((m) => !S.comp || m.venue === S.comp));
-    if (!rounds.length) return '<div class="note"><strong>No games listed yet</strong>The draw has not been published.</div>';
-    const cur = currentRound(rounds);
-    const sel = rounds.find((r) => r.name === S.round) || cur;
-    const i = rounds.indexOf(sel), ci = rounds.indexOf(cur);
-    const ids = new Set(sel.ms.map((m) => m.id));
-    const games = visible().filter((m) => ids.has(m.id));
-    const count = `${games.length} game${games.length === 1 ? '' : 's'}${S.q || S.age || S.comp || S.mine ? ' shown' : ''}`;
-    const tag = sel === cur ? `<span class="now">${dayKey(new Date(sel.mid)) === dayKey(new Date()) ? 'Today' : 'Up next'}</span>` : `<span>${i < ci ? 'Done' : 'Coming up'}</span>`;
-    const step = (to, label, glyph) => `<button class="step" ${rounds[to] ? `data-round="${esc(rounds[to].name)}"` : 'disabled'} aria-label="${label}">${glyph}</button>`;
-    return `<section class="round">
-        <div class="bar">${step(i - 1, 'Previous day', '‹')}
-          <div class="title"><b>${esc(sel.name)}</b><span>${esc(count)}</span>${tag}</div>
-          ${step(i + 1, 'Next day', '›')}</div>
-        <div class="strip" id="strip">${rounds.map((r, k) =>
-          `<button class="rchip${k < ci ? ' done' : ''}${r === cur ? ' cur' : ''}" data-round="${esc(r.name)}" aria-pressed="${r === sel}" aria-label="${esc(r.name)}${r === cur ? ', today or up next' : ''}">${esc(chipLabel(r.name))}</button>`).join('')}</div>
-        ${sel === cur ? '' : `<button class="jump" data-round="${esc(cur.name)}">Jump to ${dayKey(new Date(cur.mid)) === dayKey(new Date()) ? 'today' : 'next up'} (${esc(cur.name)})</button>`}
-      </section>` + grouped(games, null, 'No games on this day') + catchUps(rounds, i, sel === cur);
-  }
-
-  /* A postponed game is replayed weeks later but keeps its old round number,
-     so it would never show under the round people are actually looking at.
-     On the current round, list those still to be played underneath. */
-  function catchUps(rounds, i, isCurrent) {
-    return '';
-    const earlier = new Set(rounds.slice(0, i).flatMap((r) => r.ms.map((m) => m.id)));
-    const late = visible().filter((m) => earlier.has(m.id) && !isOver(m) && !isOff(m));
-    if (!late.length) return '';
-    return `<h2 class="day">Catch-up games <small>from earlier rounds</small></h2>` + late.map((m) => dated(m, null)).join('');
-  }
-
   function teamIndex(list) {
     const map = new Map();
     for (const m of list) for (const name of m.ours) {
@@ -561,21 +485,15 @@
 
   function render() {
     if (!S.data) return;
-    document.querySelectorAll('nav.tabs button').forEach((b) =>
-      b.setAttribute('aria-selected', String(!S.match && (!S.team && b.dataset.tab === S.tab || (S.team && b.dataset.tab === 'teams')))));
-    $('filters').hidden = !!S.team || !!S.match;
+        $('filters').hidden = !!S.team || !!S.match;
     let html = '';
     const bad = (S.data.competitions || []).filter((c) => !c.ok || c.partial);
     if (bad.length) html += `<div class="warn">Some fixtures may be missing: ${bad.map((c) => esc(c.label)).join(', ')} could not be fully read from Basketball Connect just now.</div>`;
 
     if (S.match) html += renderMatch();
     else if (S.team) html += renderTeam();
-    else if (S.tab === 'teams') html += renderTeams();
-    else html += renderRounds();
+    else html += renderTeams();
     $('main').innerHTML = html;
-    // Keep the chosen round in view in the strip, without moving the page.
-    const strip = $('strip'), on = strip && strip.querySelector('[aria-pressed="true"]');
-    if (on) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - strip.clientWidth / 2 + on.offsetWidth / 2;
   }
 
   /* ---- one game: quarter scores and player stats ---- */
@@ -670,7 +588,7 @@
 
   function renderMatch() {
     const m = S.data.matches.find((x) => x.id === S.match);
-    if (!m) return `<div class="note"><strong>Game not found</strong>It may have been moved or removed from the draw.<br><button data-tab-go="fixtures">See fixtures</button></div>`;
+    if (!m) return `<div class="note"><strong>Game not found</strong>It may have been moved or removed from the draw.<br><button data-tab-go="teams">See all teams</button></div>`;
     const b = BOX.get(m.id);
     if (!b || (b.state !== 'loading' && isLive(m) && Date.now() - b.at > 25e3)) loadBox(m);
     const d = new Date(m.t), live = isLive(m), sc = showsScore(m);
@@ -742,8 +660,6 @@
     else if (h.startsWith('team=')) { S.team = h.slice(5); }
     else {
       S.team = null;
-      S.tab = h === 'teams' ? 'teams' : 'fixtures';
-      if (h.startsWith('round=')) S.round = h.slice(6);
     }
     S.limit = 200;
     render();
@@ -753,17 +669,10 @@
   const go = (h) => { steps++; if (location.hash.slice(1) === h) readHash(); else location.hash = h; };
 
   document.addEventListener('click', (e) => {
-    const el = e.target.closest('[data-tab],[data-team],[data-star],[data-tab-go],[data-match],[data-round],[data-back],[data-reload-box],[data-reload-ladder],#more');
+    const el = e.target.closest('[data-tab],[data-team],[data-star],[data-tab-go],[data-match],[data-back],[data-reload-box],[data-reload-ladder],#more');
     if (!el) return;
     if (el.dataset.match) return go('match=' + el.dataset.match);
-    if (el.dataset.round) {
-      // Stepping through rounds rewrites the address rather than stacking up
-      // history, so Back leaves the page instead of replaying every round.
-      S.round = el.dataset.round; S.limit = 200;
-      history.replaceState(null, '', '#round=' + encodeURIComponent(S.round));
-      return render();
-    }
-    if (el.dataset.back) return steps > 0 ? history.back() : go('fixtures');
+    if (el.dataset.back) return steps > 0 ? history.back() : go('teams');
     if (el.dataset.reloadLadder) { LAD.delete(el.dataset.reloadLadder); return render(); }
     if (el.dataset.reloadBox) { BOX.delete(S.match); return render(); }
     if (el.id === 'more') { S.limit += 200; return render(); }
@@ -775,11 +684,11 @@
     }
     if (el.dataset.team) return go('team=' + encodeURIComponent(el.dataset.team));
     const to = el.dataset.tab || el.dataset.tabGo;
-    go(to === 'fixtures' && S.round ? 'round=' + encodeURIComponent(S.round) : to);
+    go('teams');
   });
   const skShow = (e) => { const el = e.target.closest && e.target.closest('[data-sk]'); if (el && $('skcap')) $('skcap').textContent = el.dataset.sk; };
   ['pointerover', 'focusin', 'click'].forEach((ev) => document.addEventListener(ev, skShow));
-  $('fComp').onchange = (e) => { S.comp = e.target.value; S.round = null; S.limit = 200; render(); };
+  $('fComp').onchange = (e) => { S.comp = e.target.value; S.limit = 200; render(); };
   $('fAge').onchange = (e) => { S.age = e.target.value; S.limit = 200; render(); };
   $('fSearch').oninput = (e) => { S.q = e.target.value; S.limit = 200; render(); };
   $('fMine').onclick = (e) => { S.mine = !S.mine; e.currentTarget.setAttribute('aria-pressed', String(S.mine)); S.limit = 200; render(); };
@@ -862,8 +771,6 @@
   const h0 = decodeURIComponent(location.hash.slice(1));
   if (h0.startsWith('match=')) S.match = Number(h0.slice(6));
   else if (h0.startsWith('team=')) S.team = h0.slice(5);
-  else if (h0.startsWith('round=')) S.round = h0.slice(6);
-  else if (h0 === 'teams') S.tab = 'teams';
   load();
 })();
 </script>

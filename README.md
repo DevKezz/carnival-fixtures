@@ -1,7 +1,7 @@
 # Southern Tigers at the Woodville St Clair Christmas Carnival
 
 A public, no-login page for members and families: every Southern Tigers game at
-the carnival by day, live scores, box scores with a score snake, and each
+the carnival by team, live scores, box scores with a score snake, and each
 team's pool ladder. Separate from the club fixtures site and from Koachify.
 
 The carnival is hosted by Woodville Warriors on Basketball Connect, so this
@@ -15,10 +15,8 @@ reads the same public Basketball Connect (Squadi) endpoints as the club site.
 
 ## What it shows
 
-- **Days tab**: a day picker (Thu 10 – Sun 13 Dec) that opens on today, or the
-  next day with games. Filter by venue, age group, "My teams" star list, or search.
-- **Teams tab**: every Southern Tigers side; each team page has its games, its
-  pool ladder and its results.
+- **Home page**: every Southern Tigers team grouped by age group, with next game and record. Filter by venue, age group, "My teams" star list, or search.
+- **Team page**: that team's upcoming games, its pool ladder and its results.
 - **Box score**: tap a played or live game. Quarter scores, score snake, player
   stats (names shown, as published on Basketball Connect). Live games refresh
   about every 30 seconds.
