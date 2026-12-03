@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Southern Tigers — Woodville St Clair Christmas Carnival</title>
+<meta name="description" content="Games, scores and ladders for every Southern Tigers team at the Woodville St Clair Christmas Carnival.">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0b0b0c;
+    --ink: #17171a;
+    --gold: #F4B336;
+    --gold-deep: #c98a0c;
+    --maroon: #6E263A;
+    --paper: #f4f2ee;
+    --card: #ffffff;
+    --line: #e4e0d8;
+    --muted: #6b6860;
+    --win: #1f7a45;
+    --loss: #a12b2b;
+    --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+    --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.4; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: inherit; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 16px; }
+
+  /* ---- header ---- */
+  header.top { background: var(--black); color: #fff; border-bottom: 4px solid var(--gold); }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 18px 0 14px; }
+  .brand .mark { width: 10px; align-self: stretch; background: linear-gradient(var(--gold) 0 50%, var(--maroon) 50% 100%); border-radius: 2px; }
+  .brand h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1; letter-spacing: .5px; text-transform: uppercase; }
+  .brand p { margin: 4px 0 0; color: #c9c5bb; font-size: 14px; }
+  nav.tabs { display: flex; gap: 4px; }
+  nav.tabs button { flex: 1; background: none; border: 0; color: #c9c5bb; padding: 12px 6px; font-family: var(--display); font-size: 19px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; border-bottom: 4px solid transparent; margin-bottom: -4px; }
+  nav.tabs button[aria-selected="true"] { color: var(--gold); border-bottom-color: #fff; }
+
+  /* ---- filters ---- */
+  .filters { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); }
+  .filters .wrap { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+  .filters select, .filters input { height: 40px; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 0 10px; min-width: 0; }
+  .filters select { flex: 1 1 150px; }
+  .filters input { flex: 2 1 180px; }
+  .chip { height: 40px; border: 1px solid var(--line); background: #fff; border-radius: 20px; padding: 0 14px; font-weight: 600; white-space: nowrap; }
+  .chip[aria-pressed="true"] { background: var(--black); color: var(--gold); border-color: var(--black); }
+  :focus-visible { outline: 3px solid var(--gold-deep); outline-offset: 2px; }
+
+  /* ---- round picker ---- */
+  .round { background: var(--black); color: #fff; border-radius: 10px; margin-top: 14px; padding: 14px 8px 12px; }
+  .round .bar { display: flex; align-items: center; gap: 8px; }
+  .round .step { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #3a3a3e; background: none; color: #fff; font-size: 22px; line-height: 1; }
+  .round .step:disabled { opacity: .25; cursor: default; }
+  .round .title { flex: 1; text-align: center; min-width: 0; }
+  .round .title b { display: block; font-family: var(--display); font-size: 30px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; line-height: 1; }
+  .round .title span { display: block; color: #c9c5bb; font-size: 13px; margin-top: 5px; }
+  .round .title .now { color: var(--gold); font-weight: 600; }
+  .strip { display: flex; gap: 8px; overflow-x: auto; padding: 14px 6px 4px; scrollbar-width: none; }
+  .strip::-webkit-scrollbar { display: none; }
+  .rchip { flex: none; position: relative; width: 42px; height: 42px; border-radius: 50%; border: 2px solid #3a3a3e; background: none; color: #c9c5bb; font-family: var(--display); font-size: 19px; font-weight: 700; }
+  .rchip.done { color: #8d897f; }
+  .rchip.cur { border-color: var(--gold); color: var(--gold); }
+  .rchip.cur::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--gold); }
+  .rchip[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--black); }
+  .round .jump { all: unset; cursor: pointer; display: block; margin: 12px auto 0; color: var(--gold); font-weight: 600; font-size: 14px; }
+
+  /* ---- lists ---- */
+  main { padding: 6px 0 40px; min-height: 50vh; }
+  h2.day { font-family: var(--display); font-size: 21px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; margin: 22px 0 8px; display: flex; align-items: baseline; gap: 8px; }
+  h2.day small { font-family: var(--body); font-size: 13px; font-weight: 500; color: var(--muted); text-transform: none; letter-spacing: 0; }
+  .game { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--maroon); border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; display: grid; grid-template-columns: 72px 1fr auto; gap: 4px 12px; align-items: center; }
+  .game.home { border-left-color: var(--gold); }
+  .game .when { font-family: var(--display); font-size: 24px; font-weight: 700; line-height: 1; }
+  .game .when small { display: block; font-family: var(--body); font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .5px; margin-top: 3px; }
+  .teams { min-width: 0; }
+  .teams .t { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 1px 0; }
+  .teams .t span:first-child { overflow-wrap: anywhere; }
+  .teams .t.us { font-weight: 600; }
+  .teams .t.us button { all: unset; cursor: pointer; overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .teams .sc { font-family: var(--display); font-size: 20px; font-weight: 700; min-width: 30px; text-align: right; }
+  .teams .t.lost .sc { color: var(--muted); font-weight: 600; }
+  .meta { grid-column: 2 / -1; color: var(--muted); font-size: 13px; }
+  .meta a { text-decoration-color: var(--line); }
+  .pill { font-size: 11px; font-weight: 700; letter-spacing: .6px; padding: 3px 8px; border-radius: 4px; background: #ece8df; color: var(--ink); white-space: nowrap; }
+  .pill.home { background: var(--gold); }
+  .pill.w { background: var(--win); color: #fff; }
+  .pill.l { background: var(--loss); color: #fff; }
+  .pill.live { background: var(--maroon); color: #fff; }
+  .pill.live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); margin-right: 6px; vertical-align: 1px; }
+  .lnk { all: unset; cursor: pointer; font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .hero .score { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; align-items: baseline; margin-top: 10px; }
+  .hero .score .n { font-size: 17px; font-weight: 600; }
+  .hero .score .v { font-family: var(--display); font-size: 40px; font-weight: 700; line-height: 1; text-align: right; }
+  .hero .score .dim { color: #a9a59b; }
+  .hero .state { margin-top: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: #c9c5bb; font-size: 14px; }
+  .scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+  table.box { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
+  table.box th, table.box td { padding: 9px 7px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+  table.box th { font-size: 12px; letter-spacing: .5px; color: var(--muted); font-weight: 600; background: #faf8f4; }
+  table.box .l { text-align: left; }
+  table.box td.l { white-space: normal; min-width: 92px; }
+  table.box th:first-child, table.box td:first-child { padding-left: 10px; }
+  table.box th:last-child, table.box td:last-child { padding-right: 10px; }
+  table.box td.pts, table.box tr.tot td { font-weight: 700; }
+  table.box tr:last-child td { border-bottom: 0; }
+  table.box .no { color: var(--muted); display: inline-block; min-width: 36px; }
+  .snake { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 10px 8px; }
+  .snake svg { display: block; width: 100%; height: auto; max-height: 260px; }
+  .snake .key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink); padding: 0 4px 6px; }
+  .snake .key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .snake text { font-family: var(--body); fill: var(--muted); font-size: 11px; }
+  .snake text.v { fill: var(--ink); font-weight: 600; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .snake .hit { fill: transparent; cursor: pointer; outline: none; }
+  .snake .hit:focus-visible { stroke: var(--gold-deep); stroke-width: 2; }
+  .snake .cap { font-size: 14px; color: var(--ink); padding: 6px 4px 2px; min-height: 28px; }
+  table.box tr.me td { background: #fff3d1; font-weight: 700; }
+  table.box tr.us td { font-weight: 600; }
+  table.box td.rk, table.box th.rk { text-align: left; width: 26px; padding-right: 0; color: var(--muted); }
+  table.box tr.me td.rk { color: var(--ink); }
+  .hero .pos { font-weight: 600; font-size: 15px; color: #fff; background: #2a2a2e; border-radius: 4px; padding: 3px 8px; }
+  .fine { color: var(--muted); font-size: 13px; margin: 8px 2px 0; }
+  .more { display: block; width: 100%; margin: 14px 0; height: 44px; border: 1px solid var(--ink); background: none; border-radius: 8px; font-weight: 600; }
+
+  /* ---- teams ---- */
+  .teamgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+  .team { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 12px 12px 14px; display: flex; gap: 8px; align-items: flex-start; }
+  .team .open { all: unset; cursor: pointer; flex: 1; min-width: 0; }
+  .team .name { font-weight: 600; }
+  .team .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .star { background: none; border: 0; font-size: 22px; line-height: 1; padding: 4px; color: #b9b4a8; }
+  .star[aria-pressed="true"] { color: var(--gold-deep); }
+
+  .hero { background: var(--black); color: #fff; border-radius: 10px; padding: 16px; margin-top: 16px; }
+  .hero .back { all: unset; cursor: pointer; color: var(--gold); font-weight: 600; font-size: 14px; }
+  .hero h2 { font-family: var(--display); font-size: 30px; text-transform: uppercase; margin: 8px 0 2px; line-height: 1.05; }
+  .hero .sub { color: #c9c5bb; font-size: 14px; }
+  .hero .row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
+  .hero .rec { font-family: var(--display); font-size: 26px; font-weight: 700; color: var(--gold); }
+  .form { display: flex; gap: 4px; }
+  .form i { width: 22px; height: 22px; border-radius: 4px; font-style: normal; font-size: 12px; font-weight: 700; display: grid; place-items: center; background: #444; }
+  .form i.w { background: var(--win); } .form i.l { background: var(--loss); }
+  .hero .star { color: #77736a; margin-left: auto; font-size: 26px; }
+  .hero .star[aria-pressed="true"] { color: var(--gold); }
+
+  .note { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 22px 16px; margin-top: 18px; text-align: center; color: var(--muted); }
+  .note strong { display: block; color: var(--ink); font-size: 18px; margin-bottom: 4px; }
+  .note button { margin-top: 12px; height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--ink); background: none; font-weight: 600; }
+  .banner { background: var(--maroon); color: #fff; text-align: center; font-size: 14px; font-weight: 600; padding: 8px 12px; }
+  .warn { background: #fff6dd; border: 1px solid #ecd28a; border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 14px; }
+  footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; padding: 16px 0 28px; }
+  footer p { margin: 0 0 4px; }
+
+  @media (max-width: 480px) {
+    .brand h1 { font-size: 26px; }
+    .game { grid-template-columns: 60px 1fr auto; padding: 11px 12px; }
+    .game .when { font-size: 21px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .game, .team { transition: border-color .15s; }
+    .pill.live::before { animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .25; } }
+  }
+</style>
+</head>
+<body>
+<div id="banner" class="banner" hidden>Sample data — these are not real fixtures</div>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"></div>
+      <div>
+        <h1>Southern Tigers</h1>
+        <p>Woodville St Clair Christmas Carnival · 10–13 Dec</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="fixtures">Days</button>
+      <button role="tab" data-tab="teams">Teams</button>
+    </nav>
+  </div>
+</header>
+
+<div class="filters" id="filters" hidden>
+  <div class="wrap">
+    <select id="fComp" aria-label="Venue"></select>
+    <select id="fAge" aria-label="Age group"></select>
+    <button class="chip" id="fMine" aria-pressed="false">★ My teams</button>
+    <input id="fSearch" type="search" placeholder="Search team, opponent or venue" aria-label="Search">
+  </div>
+</div>
+
+<main class="wrap" id="main" aria-live="polite">
+  <div class="note"><strong>Loading fixtures…</strong></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p id="updated"></p>
+    <p>Games and scores come from Basketball Connect and can change at short notice — check again on the day. Finals show a team once its place is decided. Not run by Southern Tigers: the carnival is hosted by Woodville Warriors.</p>
+  </div>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+  const TZ = 'Australia/Adelaide';
+  const API = '/api/fixtures';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ---- state ---- */
+  const S = { data: null, tab: 'fixtures', round: null, team: null, match: null, comp: '', age: '', mine: false, q: '', limit: 200, demo: false };
+
+  const store = {
+    get() { try { return new Set(JSON.parse(localStorage.getItem('wc-my-teams') || '[]')); } catch { return new Set(); } },
+    set(v) { try { localStorage.setItem('wc-my-teams', JSON.stringify([...v])); } catch {} },
+  };
+  let mine = store.get();
+
+  /* ---- time, always in Adelaide time whatever the phone thinks ---- */
+  const fKey = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const fDay = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' });
+  const fShort = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' });
+  const fTime = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true });
+  const dayKey = (d) => fKey.format(d);
+  const timeParts = (d) => {
+    const p = fTime.formatToParts(d);
+    const g = (t) => (p.find((x) => x.type === t) || {}).value || '';
+    return { hm: g('hour') + ':' + g('minute'), ap: g('dayPeriod').toUpperCase() };
+  };
+
+  /* ---- match helpers ---- */
+  const ENDED = /end|final|complete|finish/i;
+  const OFF = /postpon|cancel|abandon/i;
+  const isOff = (m) => !!m.status && OFF.test(m.status);
+  const hasScore = (m) => m.hs != null && m.as != null;
+  const isOver = (m) => {
+    const age = Date.now() - m.t;
+    if (m.status && ENDED.test(m.status)) return true;
+    return age > 3 * 3600e3;            // three hours after tip-off it is history either way
+  };
+  const isLive = (m) => !isOver(m) && !!m.status && !isOff(m) && Date.now() >= m.t;
+  const ended = (m) => !!m.status && ENDED.test(m.status);
+  const showsScore = (m) => hasScore(m) && (isOver(m) || isLive(m));
+  /* What the live and box score services need to find a game: which
+     competition, one of our team ids, and the match. */
+  const token = (m) => `${m.ci}.${m.ours[0] === m.home ? m.hid : m.aid}.${m.id}`;
+  const canAsk = (m) => S.demo || (m.ci != null && (m.ours[0] === m.home ? m.hid : m.aid) != null);
+  const periodName = (n) => n <= 4 ? 'Q' + n : (n === 5 ? 'OT' : 'OT' + (n - 4));
+  const side = (m) => m.ours.length > 1 ? 'both' : (m.ours[0] === m.home ? 'home' : 'away');
+  const outcome = (m, team) => {
+    if (!hasScore(m) || !isOver(m)) return null;
+    const us = team === m.home ? m.hs : m.as, them = team === m.home ? m.as : m.hs;
+    return us > them ? 'W' : us < them ? 'L' : 'D';
+  };
+  const ageNum = (a) => { const x = /(\d+)/.exec(a || ''); return x ? Number(x[1]) : 999; };
+  const byAge = (a, b) => ageNum(a) - ageNum(b) || String(a).localeCompare(String(b));
+
+  /* ---- load ---- */
+  async function load() {
+    if (new URLSearchParams(location.search).has('demo')) return useDemo();
+    let res;
+    try { res = await fetch(API, { headers: { accept: 'application/json' } }); }
+    catch { return notHere(); }
+    const isJson = (res.headers.get('content-type') || '').includes('json');
+    if (res.status === 404 || !isJson) return notHere();
+    const data = await res.json().catch(() => null);
+    if (!data) return notHere();
+    if (data.setup_needed) return message('Not set up yet',
+      'No Basketball Connect competition keys have been added. Add them in netlify/lib/club.config.mjs and redeploy.', true);
+    if (!res.ok) return message('Fixtures are unavailable right now',
+      'Basketball Connect is not responding. Please try again in a few minutes.', false, true);
+    accept(data);
+  }
+
+  function accept(data) {
+    data.matches.forEach((m) => { m.t = Date.parse(m.start); });
+    data.matches = data.matches.filter((m) => Number.isFinite(m.t)).sort((a, b) => a.t - b.t);
+    S.data = data;
+    $('filters').hidden = false;
+    fillFilters();
+    pollLive();
+    const when = data.generated_at ? new Date(data.generated_at) : null;
+    $('updated').textContent = when ? `Last updated ${fShort.format(when)} at ${fTime.format(when)} (Adelaide time).` : '';
+    render();
+  }
+
+  /* The page is open somewhere the fixtures service is not running (a preview,
+     a file on disk). Real members never land here. */
+  function notHere() {
+    message('Fixtures service not found',
+      'This copy of the page is not connected to the live fixtures service.', true);
+  }
+
+  function message(title, text, offerDemo, retry) {
+    $('filters').hidden = true;
+    $('main').innerHTML = `<div class="note"><strong>${esc(title)}</strong>${esc(text)}<br>`
+      + (retry ? '<button id="retry">Try again</button>' : '')
+      + (offerDemo ? '<button id="demoBtn">Preview with sample data</button>' : '') + '</div>';
+    if (retry) $('retry').onclick = () => { $('main').innerHTML = '<div class="note"><strong>Loading fixtures…</strong></div>'; load(); };
+    if (offerDemo) $('demoBtn').onclick = useDemo;
+  }
+
+  /* ---- filters ---- */
+  function fillFilters() {
+    const venues = [...new Set(S.data.matches.map((m) => m.venue).filter(Boolean))].sort();
+    const ages = [...new Set(S.data.matches.map((m) => m.age).filter(Boolean))].sort(byAge);
+    $('fComp').innerHTML = '<option value="">All venues</option>' + venues.map((c) => `<option>${esc(c)}</option>`).join('');
+    $('fComp').hidden = venues.length < 2;
+    $('fAge').innerHTML = '<option value="">All age groups</option>' + ages.map((a) => `<option>${esc(a)}</option>`).join('');
+  }
+
+  function visible() {
+    const q = S.q.trim().toLowerCase();
+    return S.data.matches.filter((m) => {
+      if (S.comp && m.venue !== S.comp) return false;
+      if (S.age && m.age !== S.age) return false;
+      if (S.mine && !m.ours.some((t) => mine.has(t))) return false;
+      if (q && ![m.home, m.away, m.venue, m.division].some((v) => v && v.toLowerCase().includes(q))) return false;
+      return true;
+    });
+  }
+
+  /* ---- rendering ---- */
+  function teamLine(m, name, score, team) {
+    const us = m.ours.includes(name);
+    const lost = hasScore(m) && isOver(m) && ((name === m.home ? m.hs < m.as : m.as < m.hs));
+    const label = us && name !== team
+      ? `<button data-team="${esc(name)}">${esc(name)}</button>` : `<span>${esc(name || 'TBC')}</span>`;
+    const sc = hasScore(m) && (isOver(m) || isLive(m)) ? `<span class="sc">${score}</span>` : '';
+    return `<div class="t${us ? ' us' : ''}${lost ? ' lost' : ''}">${label}${sc}</div>`;
+  }
+
+  function card(m, team) {
+    const d = new Date(m.t), tp = timeParts(d), sd = side(m), over = isOver(m);
+    let pill = '';
+    if (isOff(m)) pill = `<span class="pill">${esc(m.status.toUpperCase())}</span>`;
+    else if (isLive(m)) pill = `<span class="pill live">LIVE${m.periods && m.periods.length ? ' · ' + periodName(m.periods.length) : ''}</span>`;
+    else if (over && hasScore(m)) {
+      const o = sd === 'both' && !team ? null : outcome(m, team || m.ours[0]);
+      pill = o ? `<span class="pill ${o.toLowerCase()}">${o === 'W' ? 'WIN' : o === 'L' ? 'LOSS' : 'DRAW'}</span>` : '<span class="pill">CLUB DERBY</span>';
+    } else if (over) pill = '<span class="pill">SCORE PENDING</span>';
+    else if (sd === 'both') pill = '<span class="pill">CLUB DERBY</span>';
+    else {
+      const h = team ? team === m.home : sd === 'home';
+      pill = `<span class="pill${h ? ' home' : ''}">${h ? 'HOME' : 'AWAY'}</span>`;
+    }
+    const where = m.venue
+      ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.venue)}" target="_blank" rel="noopener">${esc(m.venue)}</a>${m.court ? ' · Court ' + esc(m.court) : ''}`
+      : 'Venue TBC';
+    const div = [m.division && m.division.replace(/\s*\|\s*/g, ' · '), m.stage].filter(Boolean).map(esc).join(' · ');
+    const isHome = team ? team === m.home : sd === 'home';
+    return `<article class="game${isHome ? ' home' : ''}">
+      <div class="when">${esc(tp.hm)}<small>${esc(tp.ap)}</small></div>
+      <div class="teams">${teamLine(m, m.home, m.hs, team)}${teamLine(m, m.away, m.as, team)}</div>
+      ${pill}
+      <div class="meta">${where}${div ? '<br>' + div : ''}${showsScore(m) && canAsk(m) ? `<br><button class="lnk" data-match="${m.id}">${isLive(m) ? 'Live box score' : 'Box score'} ›</button>` : ''}</div>
+    </article>`;
+  }
+
+  function grouped(list, team, emptyText) {
+    if (!list.length) return `<div class="note"><strong>${esc(emptyText)}</strong>${S.mine && !mine.size ? 'Star a team on the Teams tab to follow it here.' : 'Try clearing the filters above.'}</div>`;
+    const today = dayKey(new Date()), tomorrow = dayKey(new Date(Date.now() + 864e5)), yesterday = dayKey(new Date(Date.now() - 864e5));
+    const shown = list.slice(0, S.limit);
+    let html = '', last = '';
+    for (const m of shown) {
+      const k = dayKey(new Date(m.t));
+      if (k !== last) {
+        const tag = k === today ? 'Today' : k === tomorrow ? 'Tomorrow' : k === yesterday ? 'Yesterday' : '';
+        html += `<h2 class="day">${esc(fDay.format(new Date(m.t)))}${tag ? ` <small>${tag}</small>` : ''}</h2>`;
+        last = k;
+      }
+      html += card(m, team);
+    }
+    if (list.length > shown.length) html += `<button class="more" id="more">Show more (${list.length - shown.length} left)</button>`;
+    return html;
+  }
+
+  /* ---- days ----
+     A carnival has no rounds: the server labels every game with its day in
+     Adelaide time ("Thu 10 Dec") and the picker steps through those days. The
+     data keeps calling it "round", so the names below stay as they were. */
+  function roundList(list) {
+    const by = new Map();
+    for (const m of list) {
+      const k = m.round || 'Other games';
+      if (!by.has(k)) by.set(k, []);
+      by.get(k).push(m);
+    }
+    return [...by].map(([name, ms]) => {
+      const ts = ms.map((m) => m.t).sort((a, b) => a - b);
+      return { name, ms, mid: ts[Math.floor(ts.length / 2)] };
+    }).sort((a, b) => a.mid - b.mid);
+  }
+  /* The current round is the first one still being played. A game moved weeks
+     past the rest of its round does not hold the whole club back in it. */
+  const currentRound = (rounds) =>
+    rounds.find((r) => r.ms.some((m) => !isOver(m) && m.t <= r.mid + 4 * 864e5)) || rounds[rounds.length - 1] || null;
+  const chipLabel = (name) => (/(\d+)/.exec(name) || [, name])[1];
+
+  function renderRounds() {
+    const rounds = roundList(S.data.matches.filter((m) => !S.comp || m.venue === S.comp));
+    if (!rounds.length) return '<div class="note"><strong>No games listed yet</strong>The draw has not been published.</div>';
+    const cur = currentRound(rounds);
+    const sel = rounds.find((r) => r.name === S.round) || cur;
+    const i = rounds.indexOf(sel), ci = rounds.indexOf(cur);
+    const ids = new Set(sel.ms.map((m) => m.id));
+    const games = visible().filter((m) => ids.has(m.id));
+    const count = `${games.length} game${games.length === 1 ? '' : 's'}${S.q || S.age || S.comp || S.mine ? ' shown' : ''}`;
+    const tag = sel === cur ? `<span class="now">${dayKey(new Date(sel.mid)) === dayKey(new Date()) ? 'Today' : 'Up next'}</span>` : `<span>${i < ci ? 'Done' : 'Coming up'}</span>`;
+    const step = (to, label, glyph) => `<button class="step" ${rounds[to] ? `data-round="${esc(rounds[to].name)}"` : 'disabled'} aria-label="${label}">${glyph}</button>`;
+    return `<section class="round">
+        <div class="bar">${step(i - 1, 'Previous day', '‹')}
+          <div class="title"><b>${esc(sel.name)}</b><span>${esc(count)}</span>${tag}</div>
+          ${step(i + 1, 'Next day', '›')}</div>
+        <div class="strip" id="strip">${rounds.map((r, k) =>
+          `<button class="rchip${k < ci ? ' done' : ''}${r === cur ? ' cur' : ''}" data-round="${esc(r.name)}" aria-pressed="${r === sel}" aria-label="${esc(r.name)}${r === cur ? ', today or up next' : ''}">${esc(chipLabel(r.name))}</button>`).join('')}</div>
+        ${sel === cur ? '' : `<button class="jump" data-round="${esc(cur.name)}">Jump to ${dayKey(new Date(cur.mid)) === dayKey(new Date()) ? 'today' : 'next up'} (${esc(cur.name)})</button>`}
+      </section>` + grouped(games, null, 'No games on this day') + catchUps(rounds, i, sel === cur);
+  }
+
+  /* A postponed game is replayed weeks later but keeps its old round number,
+     so it would never show under the round people are actually looking at.
+     On the current round, list those still to be played underneath. */
+  function catchUps(rounds, i, isCurrent) {
+    return '';
+    const earlier = new Set(rounds.slice(0, i).flatMap((r) => r.ms.map((m) => m.id)));
+    const late = visible().filter((m) => earlier.has(m.id) && !isOver(m) && !isOff(m));
+    if (!late.length) return '';
+    return `<h2 class="day">Catch-up games <small>from earlier rounds</small></h2>` + late.map((m) => dated(m, null)).join('');
+  }
+
+  function teamIndex(list) {
+    const map = new Map();
+    for (const m of list) for (const name of m.ours) {
+      if (!map.has(name)) map.set(name, { name, age: m.age, comp: m.comp, games: [] });
+      const t = map.get(name);
+      t.games.push(m);
+      if (m.t >= (t.latest || 0)) {
+        t.latest = m.t; t.age = m.age || t.age; t.division = m.division; t.comp = m.comp;
+        t.did = m.did; t.ci = m.ci; t.tid = name === m.home ? m.hid : m.aid;   // for the ladder
+      }
+    }
+    return map;
+  }
+  function record(t) {
+    let w = 0, l = 0, d = 0; const form = [];
+    for (const m of t.games) {
+      const o = outcome(m, t.name);
+      if (!o) continue;
+      if (o === 'W') w++; else if (o === 'L') l++; else d++;
+      form.push(o);
+    }
+    return { w, l, d, form: form.slice(-5), next: t.games.find((m) => !isOver(m)) };
+  }
+  const recText = (r) => `${r.w}–${r.l}` + (r.d ? `–${r.d}` : '');
+  const starBtn = (name) => `<button class="star" data-star="${esc(name)}" aria-pressed="${mine.has(name)}" aria-label="Follow ${esc(name)}" title="Follow this team">${mine.has(name) ? '★' : '☆'}</button>`;
+
+  function renderTeams() {
+    const teams = [...teamIndex(visible()).values()].sort((a, b) => byAge(a.age, b.age) || a.name.localeCompare(b.name, undefined, { numeric: true }));
+    if (!teams.length) return `<div class="note"><strong>No teams found</strong>${S.mine && !mine.size ? 'Tap the star next to a team to follow it.' : 'Try clearing the filters above.'}</div>`;
+    let html = '', last = null;
+    for (const t of teams) {
+      const head = t.age || 'Other';
+      if (head !== last) { html += (last === null ? '' : '</div>') + `<h2 class="day">${esc(head)}</h2><div class="teamgrid">`; last = head; }
+      const r = record(t);
+      const next = r.next ? `Next: ${esc(fShort.format(new Date(r.next.t)))}, ${esc(fTime.format(new Date(r.next.t)))}` : 'No upcoming games listed';
+      html += `<div class="team"><button class="open" data-team="${esc(t.name)}"><div class="name">${esc(t.name)}</div>
+        <div class="sub">${recText(r)} · ${next}</div></button>${starBtn(t.name)}</div>`;
+    }
+    return html + '</div>';
+  }
+
+  function renderTeam() {
+    const t = teamIndex(S.data.matches).get(S.team);
+    if (!t) return `<div class="note"><strong>Team not found</strong>It may have been renamed or regraded.<br><button data-tab-go="teams">See all teams</button></div>`;
+    const r = record(t);
+    const up = t.games.filter((m) => !isOver(m));
+    const past = t.games.filter(isOver).reverse();
+    const sub = [t.comp, t.division && t.division.replace(/\s*\|\s*/g, ' · ')].filter(Boolean).map(esc).join(' · ');
+    return `<section class="hero">
+        <button class="back" data-tab-go="teams">← All teams</button>
+        <h2>${esc(t.name)}</h2><div class="sub">${sub}</div>
+        <div class="row"><span class="rec">${recText(r)}</span>${ladPos(t)}
+          <span class="form" aria-label="Last ${r.form.length} results">${r.form.map((o) => `<i class="${o.toLowerCase()}">${o}</i>`).join('')}</span>
+          ${starBtn(t.name)}</div>
+      </section>
+      <h2 class="day">Upcoming</h2>${up.length ? up.map((m) => dated(m, t.name)).join('') : '<div class="note">No upcoming games listed yet.</div>'}
+      ${ladderBlock(t)}
+      <h2 class="day">Results</h2>${past.length ? past.map((m) => dated(m, t.name)).join('') : '<div class="note">No results yet.</div>'}`;
+  }
+  /* ---- ladders ----
+     Fetched for the team's own division when its page is opened, and kept for
+     five minutes. Not fetched for every team up front: a ladder is about 50 KB
+     and there are forty-odd divisions. */
+  const LAD = new Map();   // "competition.division" -> { state, data, at }
+  const ordinal = (n) => { const v = n % 100; return n + (['th', 'st', 'nd', 'rd'][(v - 20) % 10] || ['th', 'st', 'nd', 'rd'][v] || 'th'); };
+  const ladKey = (t) => S.demo ? 'demo.' + t.name : (t.ci != null && t.did != null ? `${t.ci}.${t.did}` : null);
+  const isMe = (x, t) => (t.tid != null && x.id === t.tid) || x.name === t.name;
+  const signed = (n) => n > 0 ? '+' + n : n < 0 ? '−' + Math.abs(n) : '0';
+
+  async function loadLadder(key, t) {
+    const prev = LAD.get(key);
+    LAD.set(key, { state: prev && prev.data ? 'ok' : 'loading', data: prev && prev.data, at: Date.now() });
+    await null;            // never finish inside the render that started this
+    try {
+      let data;
+      if (S.demo) data = demoLadder(t);
+      else {
+        const res = await fetch('/api/ladder?d=' + key, { headers: { accept: 'application/json' } });
+        if (!res.ok) throw new Error(String(res.status));
+        data = await res.json();
+      }
+      LAD.set(key, { state: 'ok', data, at: Date.now() });
+    } catch {
+      LAD.set(key, { state: prev && prev.data ? 'ok' : 'error', data: prev && prev.data, at: Date.now() });
+    }
+    if (S.team) render();
+  }
+
+  function ladPos(t) {
+    const k = ladKey(t), e = k && LAD.get(k);
+    const rows = e && e.data && e.data.rows;
+    if (!rows || !rows.length) return '';
+    const i = rows.findIndex((x) => isMe(x, t));
+    return i < 0 ? '' : `<span class="pos">${ordinal(rows[i].rk || i + 1)} of ${rows.length}</span>`;
+  }
+
+  function ladderBlock(t) {
+    const k = ladKey(t);
+    if (!k) return '';
+    let e = LAD.get(k);
+    if (!e || (e.state === 'ok' && Date.now() - e.at > 300e3)) { loadLadder(k, t); e = LAD.get(k); }
+    const head = `<h2 class="day">Ladder <small>${esc((t.division || '').replace(/\s*\|\s*/g, ' · '))}</small></h2>`;
+    if (e.state === 'loading' && !e.data) return head + '<div class="note"><strong>Loading ladder…</strong></div>';
+    if (e.state === 'error') return head + `<div class="note"><strong>Ladder unavailable</strong>Basketball Connect did not return it.<br><button data-reload-ladder="${esc(k)}">Try again</button></div>`;
+    const d = e.data;
+    if (d.hidden) return head + '<div class="note">The organiser has not published this ladder.</div>';
+    if (!d.rows.length) return head + '<div class="note"><strong>No ladder for this division</strong>Basketball Connect has not published one — grading pools, for example, are not laddered.</div>';
+    const draws = d.rows.some((x) => x.d > 0);
+    const row = (x, i) => `<tr class="${isMe(x, t) ? 'me' : x.ours ? 'us' : ''}"><td class="rk">${x.rk || i + 1}</td><td class="l">${esc(x.name)}</td>
+      <td>${x.p}</td><td>${x.w}</td><td>${x.l}</td>${draws ? `<td>${x.d}</td>` : ''}<td>${x.pts}</td><td>${signed(x.gd)}</td></tr>`;
+    return head + `<div class="scroll"><table class="box">
+      <thead><tr><th class="rk">#</th><th class="l">Team</th><th>P</th><th>W</th><th>L</th>${draws ? '<th>D</th>' : ''}<th>PTS</th><th>+/−</th></tr></thead>
+      <tbody>${d.rows.map(row).join('')}</tbody></table></div>
+      <p class="fine">${d.rows.some((x) => isMe(x, t)) ? '' : `${esc(t.name)} is not on this ladder yet. `}As published by Basketball Connect — points and tie-breaks follow the competition's own rules.</p>`;
+  }
+
+  /* On a team page the date sits in the card, since each day holds one game. */
+  function dated(m, team) {
+    return card(m, team).replace('<div class="meta">', `<div class="meta"><strong style="color:var(--ink)">${esc(fShort.format(new Date(m.t)))}</strong> · `);
+  }
+
+  function render() {
+    if (!S.data) return;
+    document.querySelectorAll('nav.tabs button').forEach((b) =>
+      b.setAttribute('aria-selected', String(!S.match && (!S.team && b.dataset.tab === S.tab || (S.team && b.dataset.tab === 'teams')))));
+    $('filters').hidden = !!S.team || !!S.match;
+    let html = '';
+    const bad = (S.data.competitions || []).filter((c) => !c.ok || c.partial);
+    if (bad.length) html += `<div class="warn">Some fixtures may be missing: ${bad.map((c) => esc(c.label)).join(', ')} could not be fully read from Basketball Connect just now.</div>`;
+
+    if (S.match) html += renderMatch();
+    else if (S.team) html += renderTeam();
+    else if (S.tab === 'teams') html += renderTeams();
+    else html += renderRounds();
+    $('main').innerHTML = html;
+    // Keep the chosen round in view in the strip, without moving the page.
+    const strip = $('strip'), on = strip && strip.querySelector('[aria-pressed="true"]');
+    if (on) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - strip.clientWidth / 2 + on.offsetWidth / 2;
+  }
+
+  /* ---- one game: quarter scores and player stats ---- */
+  const BOX = new Map();   // match id -> { state: 'loading' | 'ok' | 'error', data, at }
+
+  async function loadBox(m) {
+    const prev = BOX.get(m.id);
+    BOX.set(m.id, { state: prev && prev.data ? 'ok' : 'loading', data: prev && prev.data, at: Date.now() });
+    await null;            // never finish inside the render that started this
+    try {
+      let data;
+      if (S.demo) data = demoBox(m);
+      else {
+        const res = await fetch('/api/boxscore?m=' + token(m), { headers: { accept: 'application/json' } });
+        if (!res.ok) throw new Error(String(res.status));
+        data = await res.json();
+        // The box score read is fresher than the list: let it correct the card too.
+        if (data.match) Object.assign(m, { hs: data.match.hs, as: data.match.as, status: data.match.status });
+        if (data.periods && data.periods.length) m.periods = data.periods;
+      }
+      BOX.set(m.id, { state: 'ok', data, at: Date.now() });
+    } catch {
+      BOX.set(m.id, { state: prev && prev.data ? 'ok' : 'error', data: prev && prev.data, at: Date.now() });
+    }
+    if (S.match === m.id) render();
+  }
+
+  /* ---- score snake ----
+     The margin through the game: above the line one side leads, below it the
+     other. Basketball Connect only publishes the score at the end of each
+     period without a login, so that is what this is drawn from — one point
+     per quarter, not one per basket. */
+  function snake(m, periods, live) {
+    if (!periods || !periods.length) return '';
+    const derby = m.ours.length > 1, usHome = m.ours.includes(m.home);
+    const up = derby ? m.home : m.ours[0], down = usHome ? m.away : m.home;
+    const pts = [{ label: 'Tip-off', tick: 'Start', h: 0, a: 0 }].concat(periods.map((p, i) => ({
+      label: live && i === periods.length - 1 ? `Now (${periodName(p.p)})` : `End of ${periodName(p.p)}`,
+      tick: periodName(p.p), h: p.h, a: p.a })));
+    pts.forEach((p) => { p.d = usHome ? p.h - p.a : p.a - p.h; });
+    const W = 340, H = 200, L = 20, R = 20, T = 26, B = 44, half = (H - T - B) / 2, mid = T + half;
+    const max = Math.max(5, ...pts.map((p) => Math.abs(p.d)));
+    const x = (i) => L + (W - L - R) * i / (pts.length - 1), y = (d) => mid - (d / max) * half;
+    const line = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.d).toFixed(1)}`).join(' ');
+    const area = `${x(0)},${mid} ${line} ${x(pts.length - 1)},${mid}`;
+    const sign = (d) => d > 0 ? '+' + d : d < 0 ? '−' + Math.abs(d) : 'Level';
+    const fill = (d) => d > 0 ? 'var(--gold-deep)' : d < 0 ? 'var(--maroon)' : '#8d897f';
+    const cap = (p) => `${p.label}: ${m.home} ${p.h}, ${m.away} ${p.a}`;
+    const id = 'sk' + m.id, end = pts[pts.length - 1];
+    return `<h2 class="day">Score snake</h2><div class="snake">
+      <div class="key"><span><i style="background:var(--gold)"></i>${esc(up)} ahead</span><span><i style="background:var(--maroon)"></i>${esc(down)} ahead</span></div>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Score margin after each period. ${esc(pts.slice(1).map((p) => cap(p)).join('. '))}">
+        <defs><clipPath id="${id}u"><rect x="0" y="0" width="${W}" height="${mid}"/></clipPath>
+          <clipPath id="${id}d"><rect x="0" y="${mid}" width="${W}" height="${H - mid}"/></clipPath></defs>
+        ${pts.map((p, i) => `<line x1="${x(i)}" x2="${x(i)}" y1="${T - 8}" y2="${H - B + 8}" stroke="#eeeae2" stroke-width="1"/>`).join('')}
+        <polygon points="${area}" fill="var(--gold)" opacity=".6" clip-path="url(#${id}u)"/>
+        <polygon points="${area}" fill="var(--maroon)" opacity=".6" clip-path="url(#${id}d)"/>
+        <line x1="${L - 8}" x2="${W - R + 8}" y1="${mid}" y2="${mid}" stroke="#8d897f" stroke-width="1"/>
+        <polyline points="${line}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.d)}" r="5" fill="${fill(p.d)}" stroke="#fff" stroke-width="2"/>`).join('')}
+        ${pts.map((p, i) => i ? `<text class="v" x="${x(i)}" y="${p.d >= 0 ? y(p.d) - 11 : y(p.d) + 20}" text-anchor="${i === pts.length - 1 ? 'end' : 'middle'}" ${i === pts.length - 1 ? 'dx="6"' : ''}>${sign(p.d)}</text>` : '').join('')}
+        ${pts.map((p, i) => `<text x="${x(i)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}" dx="${i === 0 ? -6 : i === pts.length - 1 ? 6 : 0}">${esc(p.tick)}</text>`).join('')}
+        ${pts.map((p, i) => `<circle class="hit" cx="${x(i)}" cy="${y(p.d)}" r="20" tabindex="0" data-sk="${esc(cap(p))}"><title>${esc(cap(p))}</title></circle>`).join('')}
+      </svg>
+      <div class="cap" id="skcap">${esc(cap(end))}</div>
+      <p class="fine" style="margin:0 4px 4px">Drawn from the score at the end of each period — tap a point for that score.</p>
+    </div>`;
+  }
+
+  function quarters(m, periods) {
+    if (!periods || !periods.length) return '';
+    const cell = (k) => periods.map((p, i) => `<td>${p[k] - (i ? periods[i - 1][k] : 0)}</td>`).join('');
+    const last = periods[periods.length - 1];
+    return `<h2 class="day">By quarter</h2><div class="scroll"><table class="box">
+      <thead><tr><th class="l">Team</th>${periods.map((p) => `<th>${periodName(p.p)}</th>`).join('')}<th>T</th></tr></thead>
+      <tbody><tr><td class="l">${esc(m.home)}</td>${cell('h')}<td class="pts">${last.h}</td></tr>
+      <tr><td class="l">${esc(m.away)}</td>${cell('a')}<td class="pts">${last.a}</td></tr></tbody></table></div>`;
+  }
+
+  function playerTable(team, cols, names) {
+    if (!team.players.length) return `<h2 class="day">${esc(team.name)}</h2><div class="note">No player stats recorded.</div>`;
+    const sh = (v) => `${v.made}/${v.att}`;
+    const tot = (k) => team.players.reduce((a, p) => ({ made: a.made + p[k].made, att: a.att + p[k].att }), { made: 0, att: 0 });
+    const row = (p) => `<tr><td class="l"><span class="no">${p.shirt ? '#' + esc(p.shirt) : '–'}</span>${names ? esc(p.name || 'Name withheld') : ''}</td>
+      <td class="pts">${p.pts}</td>${cols.fg ? `<td>${sh(p.fg)}</td>` : ''}${cols.three ? `<td>${sh(p.three)}</td>` : ''}${cols.ft ? `<td>${sh(p.ft)}</td>` : ''}${cols.fouls ? `<td>${p.fouls}</td>` : ''}</tr>`;
+    return `<h2 class="day">${esc(team.name)}</h2><div class="scroll"><table class="box">
+      <thead><tr><th class="l">${names ? 'Player' : 'No.'}</th><th>PTS</th>${cols.fg ? '<th>FG</th>' : ''}${cols.three ? '<th>3PT</th>' : ''}${cols.ft ? '<th>FT</th>' : ''}${cols.fouls ? '<th>PF</th>' : ''}</tr></thead>
+      <tbody>${team.players.map(row).join('')}
+      <tr class="tot"><td class="l">Total</td><td>${team.players.reduce((n, p) => n + p.pts, 0)}</td>${cols.fg ? `<td>${sh(tot('fg'))}</td>` : ''}${cols.three ? `<td>${sh(tot('three'))}</td>` : ''}${cols.ft ? `<td>${sh(tot('ft'))}</td>` : ''}${cols.fouls ? `<td>${team.players.reduce((n, p) => n + p.fouls, 0)}</td>` : ''}</tr></tbody></table></div>
+      ${team.adds_up === false ? '<p class="fine">Player points do not add up to the final score — the scorer\'s stats for this team were incomplete.</p>' : ''}`;
+  }
+
+  function renderMatch() {
+    const m = S.data.matches.find((x) => x.id === S.match);
+    if (!m) return `<div class="note"><strong>Game not found</strong>It may have been moved or removed from the draw.<br><button data-tab-go="fixtures">See fixtures</button></div>`;
+    const b = BOX.get(m.id);
+    if (!b || (b.state !== 'loading' && isLive(m) && Date.now() - b.at > 25e3)) loadBox(m);
+    const d = new Date(m.t), live = isLive(m), sc = showsScore(m);
+    const lost = (k) => sc && isOver(m) && (k === 'h' ? m.hs < m.as : m.as < m.hs);
+    const state = isOff(m) ? `<span class="pill">${esc(m.status.toUpperCase())}</span>`
+      : live ? `<span class="pill live">LIVE${m.periods && m.periods.length ? ' · ' + periodName(m.periods.length) : ''}</span>`
+      : sc ? '<span class="pill">FINAL</span>' : '';
+    let html = `<section class="hero">
+        <button class="back" data-back="1">← Back</button>
+        <div class="score">
+          <span class="n${lost('h') ? ' dim' : ''}">${esc(m.home)}</span><span class="v${lost('h') ? ' dim' : ''}">${sc ? m.hs : '–'}</span>
+          <span class="n${lost('a') ? ' dim' : ''}">${esc(m.away)}</span><span class="v${lost('a') ? ' dim' : ''}">${sc ? m.as : '–'}</span>
+        </div>
+        <div class="state">${state}<span>${esc(fShort.format(d))}, ${esc(fTime.format(d))} · ${esc(m.venue || 'Venue TBC')}${m.court ? ' · Court ' + esc(m.court) : ''}</span></div>
+        <div class="sub" style="margin-top:6px">${[m.division && m.division.replace(/\s*\|\s*/g, ' · '), m.stage].filter(Boolean).map(esc).join(' · ')}</div>
+      </section>`;
+    if (!b || (b.state === 'loading' && !b.data)) return html + snake(m, m.periods, live) + quarters(m, m.periods) + '<div class="note"><strong>Loading box score…</strong></div>';
+    if (b.state === 'error') return html + snake(m, m.periods, live) + quarters(m, m.periods) + '<div class="note"><strong>Box score unavailable</strong>Basketball Connect did not return stats for this game.<br><button data-reload-box="1">Try again</button></div>';
+    const x = b.data;
+    const per = x.periods && x.periods.length ? x.periods : m.periods;
+    html += snake(m, per, live) + quarters(m, per);
+    if (!x.home.players.length && !x.away.players.length) {
+      return html + `<div class="note"><strong>No player stats yet</strong>${live ? 'They appear here as the scorer records them.' : 'Nothing was recorded for this game.'}</div>`;
+    }
+    html += playerTable(x.home, x.columns, x.names) + playerTable(x.away, x.columns, x.names);
+    html += `<p class="fine">${x.names ? '' : 'Players in this competition are shown by shirt number only. '}Stats are as entered by the scorer on Basketball Connect${live ? ' and update about every 30 seconds' : ''}.</p>`;
+    return html;
+  }
+
+  /* ---- live scores ----
+     The fixtures list is up to ten minutes old. Games inside their playing
+     window are re-checked every thirty seconds while the page is on screen. */
+  const inWindow = (m) => !ended(m) && !isOff(m) && canAsk(m)
+    && Date.now() > m.t - 5 * 60e3 && Date.now() < m.t + 3 * 3600e3;
+
+  async function pollLive() {
+    if (!S.data || S.demo || document.hidden) return;
+    const due = S.data.matches.filter(inWindow);
+    if (!due.length) return;
+    // The open game first, then the rest in a stable order so everyone
+    // watching asks the same question and shares the cached answer.
+    const open = due.find((m) => m.id === S.match);
+    const ask = due.filter((m) => m !== open).sort((a, b) => a.id - b.id).slice(0, open ? 15 : 16);
+    if (open) ask.push(open);
+    let out;
+    try {
+      const res = await fetch('/api/live?m=' + ask.map(token).sort().join(','), { headers: { accept: 'application/json' } });
+      if (!res.ok) return;
+      out = await res.json();
+    } catch { return; }
+    let changed = false;
+    for (const u of out.matches || []) {
+      const m = S.data.matches.find((x) => x.id === u.id);
+      if (!m) continue;
+      const before = `${m.hs}|${m.as}|${m.status}|${(m.periods || []).length}`;
+      Object.assign(m, { hs: u.hs, as: u.as, status: u.status, periods: u.periods || [] });
+      if (before !== `${m.hs}|${m.as}|${m.status}|${m.periods.length}`) changed = true;
+    }
+    if (changed || S.match) render();
+  }
+  setInterval(pollLive, 30e3);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pollLive(); });
+
+  /* ---- navigation (the address carries the view, so links can be shared) ---- */
+  function readHash() {
+    const h = decodeURIComponent(location.hash.slice(1));
+    S.match = null;
+    if (h.startsWith('match=')) { S.match = Number(h.slice(6)); }
+    else if (h.startsWith('team=')) { S.team = h.slice(5); }
+    else {
+      S.team = null;
+      S.tab = h === 'teams' ? 'teams' : 'fixtures';
+      if (h.startsWith('round=')) S.round = h.slice(6);
+    }
+    S.limit = 200;
+    render();
+    window.scrollTo(0, 0);
+  }
+  let steps = 0;           // in-app moves, so Back never leaves the site
+  const go = (h) => { steps++; if (location.hash.slice(1) === h) readHash(); else location.hash = h; };
+
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-tab],[data-team],[data-star],[data-tab-go],[data-match],[data-round],[data-back],[data-reload-box],[data-reload-ladder],#more');
+    if (!el) return;
+    if (el.dataset.match) return go('match=' + el.dataset.match);
+    if (el.dataset.round) {
+      // Stepping through rounds rewrites the address rather than stacking up
+      // history, so Back leaves the page instead of replaying every round.
+      S.round = el.dataset.round; S.limit = 200;
+      history.replaceState(null, '', '#round=' + encodeURIComponent(S.round));
+      return render();
+    }
+    if (el.dataset.back) return steps > 0 ? history.back() : go('fixtures');
+    if (el.dataset.reloadLadder) { LAD.delete(el.dataset.reloadLadder); return render(); }
+    if (el.dataset.reloadBox) { BOX.delete(S.match); return render(); }
+    if (el.id === 'more') { S.limit += 200; return render(); }
+    if (el.dataset.star) {
+      const n = el.dataset.star;
+      mine.has(n) ? mine.delete(n) : mine.add(n);
+      store.set(mine);
+      return render();
+    }
+    if (el.dataset.team) return go('team=' + encodeURIComponent(el.dataset.team));
+    const to = el.dataset.tab || el.dataset.tabGo;
+    go(to === 'fixtures' && S.round ? 'round=' + encodeURIComponent(S.round) : to);
+  });
+  const skShow = (e) => { const el = e.target.closest && e.target.closest('[data-sk]'); if (el && $('skcap')) $('skcap').textContent = el.dataset.sk; };
+  ['pointerover', 'focusin', 'click'].forEach((ev) => document.addEventListener(ev, skShow));
+  $('fComp').onchange = (e) => { S.comp = e.target.value; S.round = null; S.limit = 200; render(); };
+  $('fAge').onchange = (e) => { S.age = e.target.value; S.limit = 200; render(); };
+  $('fSearch').oninput = (e) => { S.q = e.target.value; S.limit = 200; render(); };
+  $('fMine').onclick = (e) => { S.mine = !S.mine; e.currentTarget.setAttribute('aria-pressed', String(S.mine)); S.limit = 200; render(); };
+  window.addEventListener('hashchange', readHash);
+
+  /* ---- sample data, only ever shown under the maroon banner ---- */
+  function useDemo() {
+    S.demo = true;
+    $('banner').hidden = false;
+    const opp = ['Sturt Sabres', 'Forestville Eagles', 'South Adelaide Panthers', 'Woodville Warriors', 'Norwood Flames', 'West Adelaide Bearcats', 'North Adelaide Rockets', 'Central Districts Lions'];
+    const venues = ['State Basketball Centre (Wayville)', 'St Clair Recreation Centre', 'Port Adelaide Recreation Centre', 'The Lights Community and Sports Centre', 'The Parks Recreation Centre'];
+    const teams = [
+      ['Southern Tigers U10 Mark', 'U10 Boys', 'C/3'], ['Southern Tigers U12B Team 2', 'U12 Boys', 'B/2'], ['Tigers U12 team 5', 'U12 Boys', 'E/5'],
+      ['Southern Tigers U14B - James\u2019 Sixers', 'U14 Boys', 'H/8'], ['U14B Southern Tigers team 4', 'U14 Boys', 'D/4'], ['Southern Tigers U16B 1', 'U16 Boys', 'A/1'],
+      ['Southern Tigers u16G Will', 'U16 Girls', 'B/2'], ['Southern Tigers U18B 2', 'U18 Boys', 'A/1'], ['Southern Tigers U23', 'U23W', 'A/1'],
+    ];
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // Four carnival days: yesterday to the day after tomorrow, so the picker has something on each side of today.
+    const day0 = new Date(); day0.setUTCHours(0, 0, 0, 0); day0.setUTCDate(day0.getUTCDate() - 1);
+    const matches = []; let id = 1;
+    teams.forEach(([name, age, grade], ti) => {
+      const games = 3 + (ti % 2);
+      for (let g = 0; g < games; g++) {
+        const dayNo = Math.min(3, g + (ti % 2)), mins = 480 + ((ti * 55 + g * 170) % 600);
+        const t = new Date(day0.getTime() + dayNo * 864e5 + (mins - 630) * 60e3);   // mins is Adelaide time of day (UTC+10:30)
+        const o = `${opp[(ti * 2 + g) % opp.length]} ${age.replace(' ', '').replace('Boys', 'B').replace('Girls', 'G')}`, home = (g + ti) % 2 === 0;
+        const past = t.getTime() < Date.now() - 3 * 3600e3, a = 30 + Math.floor(rnd() * 40), b = 30 + Math.floor(rnd() * 40);
+        const v = venues[(ti + g) % venues.length];
+        matches.push({ id: id++, comp: 'Christmas Carnival', division: `${age} ${grade}`, age, round: '', start: t.toISOString(),
+          venue: v, court: String(1 + ((ti + g * 3) % 6)), home: home ? name : o, away: home ? o : name,
+          hs: past ? a : null, as: past ? (b === a ? b + 2 : b) : null, ours: [name], status: past ? 'ENDED' : null, stage: null });
+      }
+    });
+    // A finals game on the last day, and one game in progress so the live state shows.
+    matches.push({ id: id++, comp: 'Christmas Carnival', division: 'U16 Boys A/1', age: 'U16 Boys', round: '', start: new Date(day0.getTime() + 3 * 864e5 + 4 * 3600e3).toISOString(),
+      venue: venues[1], court: '1', home: 'Southern Tigers U16B 1', away: 'Sturt Sabres U16B', hs: null, as: null, ours: ['Southern Tigers U16B 1'], status: null, stage: 'Grand Final' });
+    const liveAt = new Date(Date.now() - 25 * 60e3);
+    matches.push({ id: id++, comp: 'Christmas Carnival', division: 'U18 Boys A/1', age: 'U18 Boys', round: '', start: liveAt.toISOString(),
+      venue: venues[0], court: '2', home: 'Southern Tigers U18B 2', away: 'Norwood Flames U18B', hs: 41, as: 37, ours: ['Southern Tigers U18B 2'], status: 'STARTED',
+      periods: [{ p: 1, h: 19, a: 20 }, { p: 2, h: 41, a: 37 }], stage: null });
+    // Label each game with its day the way the server does.
+    const fl = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' });
+    matches.forEach((m) => { m.round = fl.format(new Date(m.start)).replace(',', ''); });
+    matches.sort((x, y) => x.start.localeCompare(y.start));
+    accept({ club: 'Southern Tigers', generated_at: new Date().toISOString(), competitions: [], matches });
+  }
+
+  function demoLadder(t) {
+    let seed = [...t.name].reduce((a, c) => a + c.charCodeAt(0), 7); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const code = t.name.split(' ')[0];
+    const names = [t.name].concat(['Sturt Sabres', 'Forestville Eagles', 'South Adelaide Panthers', 'Woodville Warriors', 'Norwood Flames', 'West Adelaide Bearcats', 'Eastern Mavericks'].map((o) => `${code} ${o} 1`));
+    const rows = names.map((name) => {
+      const w = Math.floor(rnd() * 7), l = 6 - w, f = 280 + Math.floor(rnd() * 160), a = 280 + Math.floor(rnd() * 160);
+      return { rk: 0, id: null, name, p: 6, w, l, d: 0, b: 0, f, a, pts: 3 * w + l, gd: f - a, ours: name === t.name, form: [] };
+    }).sort((x, y) => y.pts - x.pts || y.gd - x.gd);
+    rows.forEach((x, i) => { x.rk = i + 1; });
+    return { hidden: false, rows };
+  }
+
+  function demoBox(m) {
+    let seed = m.id * 97 + 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const names = true;
+    const firsts = ['Alex', 'Sam', 'Jordan', 'Casey', 'Riley', 'Taylor', 'Morgan', 'Jamie'], lasts = ['Sample', 'Example', 'Placeholder', 'Demo'];
+    const team = (name, total) => {
+      const w = Array.from({ length: 8 }, () => rnd() + 0.15), sum = w.reduce((a, b) => a + b, 0);
+      let left = total;
+      const players = w.map((x, i) => {
+        let pts = i === 7 ? left : Math.min(left, Math.round(total * x / sum)); left -= pts;
+        const three = Math.min(Math.floor(pts / 3), Math.floor(rnd() * 3)), ftm = (pts - three * 3) % 2, two = (pts - three * 3 - ftm) / 2;
+        return { name: names ? `${firsts[Math.floor(rnd() * 8)]} ${lasts[Math.floor(rnd() * 4)]}` : null, shirt: String(4 + i * 3 + Math.floor(rnd() * 2)), pts,
+          fg: { made: two + three, att: two + three + Math.floor(rnd() * 6) }, three: { made: three, att: three + Math.floor(rnd() * 4) },
+          ft: { made: ftm, att: ftm + Math.floor(rnd() * 2) }, fouls: Math.floor(rnd() * 5) };
+      }).sort((a, b) => b.pts - a.pts);
+      return { name, players, adds_up: true };
+    };
+    const periods = m.periods || [0.24, 0.5, 0.74, 1].map((f, i) => ({ p: i + 1, h: Math.round(m.hs * f), a: Math.round(m.as * f) }));
+    return { names, periods, columns: { fg: true, three: true, ft: true, fouls: true }, home: team(m.home, m.hs), away: team(m.away, m.as) };
+  }
+
+  const h0 = decodeURIComponent(location.hash.slice(1));
+  if (h0.startsWith('match=')) S.match = Number(h0.slice(6));
+  else if (h0.startsWith('team=')) S.team = h0.slice(5);
+  else if (h0.startsWith('round=')) S.round = h0.slice(6);
+  else if (h0 === 'teams') S.tab = 'teams';
+  load();
+})();
+</script>
+</body>
+</html>
