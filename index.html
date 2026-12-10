@@ -47,6 +47,19 @@
   nav.tabs button { flex: 1; background: none; border: 0; color: #c9c5bb; padding: 12px 6px; font-family: var(--display); font-size: 19px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; border-bottom: 4px solid transparent; margin-bottom: -4px; }
   nav.tabs button[aria-selected="true"] { color: var(--gold); border-bottom-color: #fff; }
 
+  /* ---- venues page ---- */
+  .vday { display: flex; align-items: center; gap: 8px; margin: 18px 0 6px; }
+  .vday .step { width: 44px; height: 44px; flex: none; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 22px; line-height: 1; }
+  .vday .step:disabled { opacity: .35; cursor: default; }
+  .vday .cur { flex: 1; text-align: center; font-family: var(--display); font-size: 26px; font-weight: 700; text-transform: uppercase; line-height: 1.05; }
+  .vday .cur small { display: block; font-family: var(--body); font-size: 13px; font-weight: 600; color: var(--muted); text-transform: none; letter-spacing: 0; }
+  .vchips { display: flex; gap: 6px; margin: 0 0 4px; overflow-x: auto; padding-bottom: 4px; }
+  .vchips button { flex: 1 0 auto; min-width: 64px; padding: 8px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-weight: 600; font-size: 14px; }
+  .vchips button[aria-current="true"] { background: var(--black); border-color: var(--black); color: var(--gold); }
+.vsel { width: 100%; height: 44px; margin: 6px 0 0; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 0 12px; font-weight: 600; }
+  h2.venue { font-family: var(--display); font-size: 24px; text-transform: uppercase; margin: 22px 0 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  h2.venue small, h2.venue a { font-family: var(--body); font-size: 13px; font-weight: 600; color: var(--muted); text-transform: none; }
+
   /* ---- filters ---- */
   .filters { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); }
   .filters .wrap { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; padding-bottom: 10px; }
@@ -167,6 +180,10 @@
         <p>Woodville St Clair Christmas Carnival · 10–13 Dec</p>
       </div>
     </div>
+    <nav class="tabs" aria-label="Sections">
+      <button data-view="teams">Teams</button>
+      <button data-view="venues">Venues</button>
+    </nav>
   </div>
 </header>
 
@@ -200,7 +217,7 @@
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /* ---- state ---- */
-  const S = { data: null, tab: 'teams', team: null, match: null, comp: '', age: '', mine: false, q: '', limit: 200, demo: false };
+  const S = { data: null, tab: 'teams', view: 'teams', vday: null, vvenue: '', team: null, match: null, comp: '', age: '', mine: false, q: '', limit: 200, demo: false };
 
   const store = {
     get() { try { return new Set(JSON.parse(localStorage.getItem('wc-my-teams') || '[]')); } catch { return new Set(); } },
@@ -210,6 +227,7 @@
 
   /* ---- time, always in Adelaide time whatever the phone thinks ---- */
   const fKey = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const fLongDay = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'short' });
   const fDay = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' });
   const fShort = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' });
   const fTime = new Intl.DateTimeFormat('en-AU', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true });
@@ -323,7 +341,7 @@
     return `<div class="t${us ? ' us' : ''}${lost ? ' lost' : ''}">${label}${sc}</div>`;
   }
 
-  function card(m, team) {
+  function card(m, team, noVenue) {
     const d = new Date(m.t), tp = timeParts(d), sd = side(m), over = isOver(m);
     let pill = '';
     if (isOff(m)) pill = `<span class="pill">${esc(m.status.toUpperCase())}</span>`;
@@ -337,7 +355,7 @@
       const h = team ? team === m.home : sd === 'home';
       pill = `<span class="pill${h ? ' home' : ''}">${h ? 'HOME' : 'AWAY'}</span>`;
     }
-    const where = m.venue
+    const where = noVenue ? (m.court ? 'Court ' + esc(m.court) : 'Court TBC') : m.venue
       ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.venue)}" target="_blank" rel="noopener">${esc(m.venue)}</a>${m.court ? ' · Court ' + esc(m.court) : ''}`
       : 'Venue TBC';
     const div = [m.division && m.division.replace(/\s*\|\s*/g, ' · '), m.stage].filter(Boolean).map(esc).join(' · ');
@@ -511,15 +529,55 @@
     return card(m, team).replace('<div class="meta">', `<div class="meta"><strong style="color:var(--ink)">${esc(fShort.format(new Date(m.t)))}</strong> · `);
   }
 
+  /* ---- venues: one day at a time, every Southern Tigers game, grouped by venue ---- */
+  function carnivalDays() {
+    return [...new Set(S.data.matches.map((m) => dayKey(new Date(m.t))))].sort();
+  }
+  function pickDay(days) {
+    if (S.vday && days.includes(S.vday)) return S.vday;
+    const today = dayKey(new Date());
+    return days.includes(today) ? today : (days.find((d) => d > today) || days[days.length - 1]);
+  }
+  function renderVenues() {
+    const days = carnivalDays();
+    if (!days.length) return '<div class="note"><strong>No games yet</strong>Southern Tigers games will be listed here once the draw is published.</div>';
+    const day = pickDay(days), i = days.indexOf(day);
+    const at = (k) => new Date(k + 'T12:00:00+10:30');   // noon in Adelaide, safe for formatting that day
+    const today = dayKey(new Date()), tomorrow = dayKey(new Date(Date.now() + 864e5));
+    const tag = day === today ? 'Today' : day === tomorrow ? 'Tomorrow' : '';
+    const list = S.data.matches.filter((m) => dayKey(new Date(m.t)) === day).sort((a, b) => a.t - b.t || String(a.court).localeCompare(String(b.court), undefined, { numeric: true }));
+    const allVenues = [...new Set(S.data.matches.map((m) => m.venue || 'Venue TBC'))].sort();
+    if (S.vvenue && !allVenues.includes(S.vvenue)) S.vvenue = '';
+    const venues = new Map();
+    for (const m of list) { const v = m.venue || 'Venue TBC'; (venues.get(v) || venues.set(v, []).get(v)).push(m); }
+    const shown = S.vvenue ? list.filter((m) => (m.venue || 'Venue TBC') === S.vvenue) : list, shownVenues = S.vvenue ? (shown.length ? 1 : 0) : venues.size;
+    let html = `<div class="vday">
+      <button class="step" data-vday="${days[i - 1] || ''}" aria-label="Previous day" ${i === 0 ? 'disabled' : ''}>‹</button>
+      <div class="cur">${esc(fLongDay.format(at(day)).replace(',', ''))}<small>${[tag, shown.length + ' game' + (shown.length === 1 ? '' : 's'), shownVenues + ' venue' + (shownVenues === 1 ? '' : 's')].filter(Boolean).join(' · ')}</small></div>
+      <button class="step" data-vday="${days[i + 1] || ''}" aria-label="Next day" ${i === days.length - 1 ? 'disabled' : ''}>›</button>
+    </div>
+    <div class="vchips">${days.map((k) => `<button data-vday="${k}"${k === day ? ' aria-current="true"' : ''}>${esc(fShort.format(at(k)).replace(',', ''))}</button>`).join('')}</div>`;
+    html += `<select class="vsel" id="vSel" aria-label="Venue"><option value="">All venues</option>${allVenues.map((v) => `<option${v === S.vvenue ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
+    if (S.vvenue && !venues.has(S.vvenue)) html += `<div class="note"><strong>No Southern Tigers games at ${esc(S.vvenue)} on this day</strong>Try another day, or choose All venues.</div>`;
+    for (const [v, ms] of venues) {
+      if (S.vvenue && v !== S.vvenue) continue;
+      const link = v === 'Venue TBC' ? '' : ` <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v)}" target="_blank" rel="noopener">Map</a>`;
+      html += `<h2 class="venue">${esc(v)} <small>${ms.length} game${ms.length === 1 ? '' : 's'}</small>${link}</h2>` + ms.map((m) => card(m, null, true)).join('');
+    }
+    return html;
+  }
+
   function render() {
     if (!S.data) return;
-        $('filters').hidden = !!S.team || !!S.match;
+    $('filters').hidden = !!S.team || !!S.match || S.view === 'venues';
+    document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === S.view)));
     let html = '';
     const bad = (S.data.competitions || []).filter((c) => !c.ok || c.partial);
     if (bad.length) html += `<div class="warn">Some fixtures may be missing: ${bad.map((c) => esc(c.label)).join(', ')} could not be fully read from Basketball Connect just now.</div>`;
 
     if (S.match) html += renderMatch();
     else if (S.team) html += renderTeam();
+    else if (S.view === 'venues') html += renderVenues();
     else html += renderTeams();
     $('main').innerHTML = html;
   }
@@ -688,6 +746,8 @@
     else if (h.startsWith('team=')) { S.team = h.slice(5); }
     else {
       S.team = null;
+      S.view = h.startsWith('venues') ? 'venues' : 'teams';
+      if (h.startsWith('venues=')) S.vday = h.slice(7);
     }
     S.limit = 200;
     render();
@@ -697,7 +757,7 @@
   const go = (h) => { steps++; if (location.hash.slice(1) === h) readHash(); else location.hash = h; };
 
   document.addEventListener('click', (e) => {
-    const el = e.target.closest('[data-tab],[data-team],[data-star],[data-tab-go],[data-match],[data-back],[data-reload-box],[data-reload-ladder],#more');
+    const el = e.target.closest('[data-view],[data-vday],[data-tab],[data-team],[data-star],[data-tab-go],[data-match],[data-back],[data-reload-box],[data-reload-ladder],#more');
     if (!el) return;
     if (el.dataset.match) return go('match=' + el.dataset.match);
     if (el.dataset.back) return steps > 0 ? history.back() : go('teams');
@@ -711,11 +771,12 @@
       return render();
     }
     if (el.dataset.team) return go('team=' + encodeURIComponent(el.dataset.team));
-    const to = el.dataset.tab || el.dataset.tabGo;
-    go('teams');
+    if (el.dataset.vday !== undefined) return el.dataset.vday ? go('venues=' + el.dataset.vday) : undefined;
+    go(el.dataset.view === 'venues' ? 'venues' : 'teams');
   });
   const skShow = (e) => { const el = e.target.closest && e.target.closest('[data-sk]'); if (el && $('skcap')) $('skcap').textContent = el.dataset.sk; };
   ['pointerover', 'focusin', 'click'].forEach((ev) => document.addEventListener(ev, skShow));
+  $('main').addEventListener('change', (e) => { if (e.target.id === 'vSel') { S.vvenue = e.target.value; render(); } });
   $('fComp').onchange = (e) => { S.comp = e.target.value; S.limit = 200; render(); };
   $('fAge').onchange = (e) => { S.age = e.target.value; S.limit = 200; render(); };
   $('fSearch').oninput = (e) => { S.q = e.target.value; S.limit = 200; render(); };
@@ -800,6 +861,7 @@
   }
 
   const h0 = decodeURIComponent(location.hash.slice(1));
+  if (h0.startsWith('venues')) { S.view = 'venues'; if (h0.startsWith('venues=')) S.vday = h0.slice(7); }
   if (h0.startsWith('match=')) S.match = Number(h0.slice(6));
   else if (h0.startsWith('team=')) S.team = h0.slice(5);
   load();
